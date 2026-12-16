@@ -1,0 +1,12 @@
+[project]
+name = "specdec"
+version = "0.1.0"
+description = "Parallel speculative decoding runtime for LLM inference"
+requires-python = ">=3.10"
+
+[tool.setuptools]
+packages = ["specdec"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+build/
+*.egg-info/
+*.so
+*.pyd
+.ipynb_checkpoints/
+results/raw/
+goal.txt
