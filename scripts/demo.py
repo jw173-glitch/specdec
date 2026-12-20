@@ -4,7 +4,9 @@ Example (Colab A100):
     python scripts/demo.py --gamma 4 --max-new-tokens 256
 """
 import argparse
+import json
 import sys
+from datetime import datetime
 from pathlib import Path
 
 import torch
@@ -25,6 +27,7 @@ def main():
     ap.add_argument("--max-new-tokens", type=int, default=256)
     ap.add_argument("--temperature", type=float, default=0.0)
     ap.add_argument("--prompt", default="Explain how a hash table works, with a short Python example.")
+    ap.add_argument("--save", default=None, help="append a JSON line with the results to this file")
     args = ap.parse_args()
 
     device = pick_device()
@@ -52,9 +55,26 @@ def main():
     print(f"speedup     : {spec.tokens_per_s / base.tokens_per_s:.2f}x")
     print(f"gamma={args.gamma}  rounds={spec.rounds}  mean accepted/round={spec.mean_accepted:.2f}"
           f"  acceptance rate={spec.mean_accepted / args.gamma:.1%}")
-    if args.temperature == 0:
-        same = torch.equal(base.tokens, spec.tokens)
+    same = torch.equal(base.tokens, spec.tokens) if args.temperature == 0 else None
+    if same is not None:
         print(f"greedy outputs identical: {same}")
+
+    if args.save:
+        record = {
+            "time": datetime.now().isoformat(timespec="seconds"),
+            "gpu": torch.cuda.get_device_name(0) if device.type == "cuda" else "cpu",
+            "target": args.target, "draft": args.draft, "gamma": args.gamma,
+            "temperature": args.temperature, "max_new_tokens": args.max_new_tokens,
+            "baseline_tok_s": round(base.tokens_per_s, 2),
+            "spec_tok_s": round(spec.tokens_per_s, 2),
+            "speedup": round(spec.tokens_per_s / base.tokens_per_s, 3),
+            "mean_accepted": round(spec.mean_accepted, 3),
+            "greedy_identical": same,
+        }
+        Path(args.save).parent.mkdir(parents=True, exist_ok=True)
+        with open(args.save, "a") as f:
+            f.write(json.dumps(record) + "\n")
+        print(f"saved -> {args.save}")
 
 
 if __name__ == "__main__":
